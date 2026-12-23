@@ -19,25 +19,28 @@ npx --offline -y . stdio
 npx --offline -y . http
 ```
 
-发布到 npm 后可按包名启动。
+直接从 GitHub 运行。不带 tag 时安装运行那一刻的 `main`：
 
 ```sh
-npx -y @huangsir/mcp-manager stdio
-npx -y @huangsir/mcp-manager http
+npx -y git+https://github.com/Huangsir/mcp-manager.git http
+npx -y git+https://github.com/Huangsir/mcp-manager.git stdio
 ```
 
+- 固定版本就在地址后加 tag：`npx -y git+https://github.com/Huangsir/mcp-manager.git#v0.1.2 http`
+- 首次运行会克隆仓库并构建，比普通安装慢。
+- npx 缓存第一次安装的结果，之后 `main` 有新提交也不会重新安装。要更新，换一个 tag，或删掉 `~/.npm/_npx` 下对应的目录再运行。
 - `stdio`：只通过标准输入输出服务当前客户端，不开端口。
 - `http`：在同一端口提供 Web 管理页和 `/mcp`。默认 `127.0.0.1:3333`，可用 `--host`、`--port` 覆盖，`--port 0` 使用随机端口。
 - 不带子命令显示帮助。`instructions` 输出一段可手动加入 `AGENTS.md` 的说明，不修改该文件。
 
-下面的客户端 stdio 配置适用于发布后。本地使用时，将 `args` 改为 `["--offline", "-y", "<项目目录的绝对路径>", "stdio"]`，并填入实际路径。
+客户端 stdio 配置。本地使用时，将 `args` 改为 `["--offline", "-y", "<项目目录的绝对路径>", "stdio"]`，并填入实际路径。
 
 ```json
 {
   "mcpServers": {
     "mcp-manager": {
       "command": "npx",
-      "args": ["-y", "@huangsir/mcp-manager", "stdio"]
+      "args": ["-y", "git+https://github.com/Huangsir/mcp-manager.git#v0.1.2", "stdio"]
     }
   }
 }

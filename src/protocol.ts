@@ -7,6 +7,7 @@ import { annotationSummary, MCP_PAGE_SIZE_RANGE, paginateTools } from './mcp-opt
 import { matchServerTools, matchTools } from './mcp-search.js'
 import { mcpToolPublicName } from './mcp-tool-name.js'
 import type { Backend, Discovery, Settings } from './model.js'
+import { VERSION } from './version.js'
 import { visibleTools } from './visibility.js'
 
 function report(structuredContent: Record<string, unknown>): CallToolResult {
@@ -77,7 +78,7 @@ export function createSession(backend: Backend): { server: Server; dispose: () =
   const pendingLoads = new Map<string, number>()
   let routes: Map<string, { server: string; tool: string }> | undefined
   let mode = backend.config().settings.loading
-  const server = new Server({ name: 'mcp-manager', version: '0.1.0' }, {
+  const server = new Server({ name: 'mcp-manager', version: VERSION }, {
     capabilities: { tools: { listChanged: true } }, instructions: instructions(backend.config()),
   })
   let disposed = false

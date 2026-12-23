@@ -3,6 +3,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport, StreamableHTTPError } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { ErrorCode, McpError, ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js'
 import type { Discovery, ServerConfig, Upstream } from './model.js'
+import { VERSION } from './version.js'
 
 function failure(stage: string, error: unknown): Error {
   // SDK transport errors may include the URL, response body or spawn arguments.
@@ -54,7 +55,7 @@ async function list(client: Client, remote: boolean): Promise<Discovery> {
 
 /** One transport, including its initial handshake and serialized tool-list reads. */
 export class Connection implements Upstream {
-  readonly client = new Client({ name: 'mcp-manager', version: '0.1.0' })
+  readonly client = new Client({ name: 'mcp-manager', version: VERSION })
   readonly spec: ServerConfig
   discovery!: Discovery
   ready: Promise<Discovery>

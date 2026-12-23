@@ -10,6 +10,7 @@ import { Admin } from './admin.js'
 import { Manager } from './backend.js'
 import { loadConfig, parseJson, paths, serverName, watchConfig } from './config.js'
 import { createSession } from './protocol.js'
+import { VERSION } from './version.js'
 
 const help = `mcp-manager — 管理和调用 MCP 服务器
 
@@ -44,7 +45,7 @@ async function main() {
     },
   })
   const [command, ...args] = positionals
-  if (values.version) return console.log('0.1.0')
+  if (values.version) return console.log(VERSION)
   const files = paths(values.config, values['mcp-config'])
   if (values.help || command === undefined || command === 'help') return console.log(help)
   if (command === 'instructions') return console.log(instructions())

@@ -20,9 +20,11 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { McpError, ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js'
+import { readFileSync } from 'node:fs'
 import { ALL_TOOLS, startHttpUpstream, toolDefinitions } from './fixtures/mock-upstream.mjs'
 
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const mockUpstream = fileURLToPath(new URL('./fixtures/mock-upstream.mjs', import.meta.url))
 const REQUEST_TIMEOUT_MS = 30_000
 const SUITE_TIMEOUT_MS = 180_000
@@ -421,6 +423,7 @@ test('stdio 模式：延迟加载的完整流程（HTTP 上游 + stdio 上游）
   await step(t, suite, '引导：初始化说明列出允许的服务器，工具列表只有管理工具，尚未启动任何上游', async () => {
     assertServerListed(client, ['helios', 'titan'], ['orion'])
     assert.ok(client.getServerVersion()?.name, 'initialize 应返回服务名')
+    assert.equal(client.getServerVersion()?.version, version, 'initialize 的版本号应与 package.json 一致')
     assert.ok(client.getServerCapabilities()?.tools, '应声明 tools 能力')
 
     const tools = await toolMap(client)
