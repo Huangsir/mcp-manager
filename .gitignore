@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.tgz
+*.sqlite*
+.impeccable/review/
+.DS_Store

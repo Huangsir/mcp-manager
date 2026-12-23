@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MCP 管理</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page">
+  <div class="topBar">
+    <header class="pageHead">
+      <h1 class="pageTitle">MCP 管理</h1>
+      <p class="pageIntro">管理可用的 MCP 服务器，决定它们何时进上下文、一次把多少工具内容交给模型。</p>
+    </header>
+    <div class="tabs" role="tablist" aria-label="页面分区" style="--tab-count: 2">
+      <span class="tabsIndicator" aria-hidden="true"></span>
+      <button type="button" role="tab" class="tab" id="tab-servers" aria-selected="true" aria-controls="panel-servers">服务器</button>
+      <button type="button" role="tab" class="tab" id="tab-settings" aria-selected="false" aria-controls="panel-settings" tabindex="-1">设置</button>
+    </div>
+  </div>
+
+  <section class="tabPanel" id="panel-servers" role="tabpanel" aria-labelledby="tab-servers" tabindex="0">
+    <section class="rosterBlock">
+      <div class="listHead">
+        <div class="listHeadText">
+          <h2 class="blockTitle">服务器列表</h2>
+          <span class="count" id="rosterCount"></span>
+        </div>
+        <span class="listActions">
+          <button type="button" class="btn btn-primary btn-sm" id="addButton">新增 MCP</button>
+        </span>
+      </div>
+      <p class="stateError" id="stateError" role="alert" hidden></p>
+      <div class="listFilters">
+        <input type="search" class="rosterSearch" id="rosterSearch" placeholder="筛选名称或描述" aria-label="按名称或描述筛选服务器" autocomplete="off">
+      </div>
+      <div class="rosterBody" id="rosterBody"></div>
+    </section>
+  </section>
+
+  <section class="tabPanel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden></section>
+</main>
+
+<dialog class="editorDialog" id="editor" aria-labelledby="editorTitle">
+  <div class="editorContent">
+    <div class="editorHeader">
+      <h2 class="editorTitle" id="editorTitle">编辑 MCP 服务器</h2>
+      <button type="button" class="editorClose" id="editorClose" aria-label="关闭"></button>
+    </div>
+    <p class="editorDescription">粘贴 MCP 服务器的连接 JSON（Claude Code 兼容），保存时会解析校验。</p>
+    <div class="editorBody">
+      <div class="mcpForm">
+        <div class="tabs editorTabs" role="tablist" aria-label="编辑器分区" style="--tab-count: 3">
+          <span class="tabsIndicator" aria-hidden="true"></span>
+          <button type="button" role="tab" class="tab" id="editor-tab-config" aria-selected="true" aria-controls="editor-pane-config">配置</button>
+          <button type="button" role="tab" class="tab" id="editor-tab-credentials" aria-selected="false" aria-controls="editor-pane-credentials" tabindex="-1">密钥</button>
+          <button type="button" role="tab" class="tab" id="editor-tab-tools" aria-selected="false" aria-controls="editor-pane-tools" tabindex="-1">工具列表</button>
+        </div>
+
+        <div class="editorPanel" id="editor-pane-config" role="tabpanel" aria-labelledby="editor-tab-config">
+          <p class="mcpStatus" id="editorLoading" role="status" hidden>正在读取这行的配置……</p>
+          <div class="formField">
+            <label class="formLabel" for="fieldName">服务器名<span class="requiredMark" aria-hidden="true">*</span></label>
+            <input class="input formInput" id="fieldName" autocomplete="off" spellcheck="false" aria-required="true">
+          </div>
+          <div class="formField" id="fieldDescription">
+            <label class="formLabel" for="fieldDescriptionInput">描述（用于工具检索匹配，不写进系统提示）</label>
+            <input class="input formInput" id="fieldDescriptionInput">
+          </div>
+          <div class="formRow">
+            <span class="rowText">
+              <span class="rowLabel" id="enabledLabel">启用</span>
+              <span class="fieldHint">保存后生效；也可以在列表里直接切换。</span>
+            </span>
+            <span id="enabledSwitch"></span>
+          </div>
+          <div class="formField">
+            <span class="formLabel">JSON 配置<span class="requiredMark" aria-hidden="true">*</span><span class="fieldError" id="jsonError" role="alert"></span></span>
+            <span class="jsonExamples">
+              <button type="button" class="btn btn-outline btn-sm" id="exampleStdio">stdio</button>
+              <button type="button" class="btn btn-outline btn-sm" id="exampleHttp">streamable-http</button>
+            </span>
+            <textarea class="formJson" id="fieldJson" spellcheck="false" aria-label="JSON 配置" aria-required="true"></textarea>
+          </div>
+          <div class="formField" id="fieldLifecycle" hidden>
+            <span class="formLabel">自动关闭</span>
+            <div id="lifecycleControl"></div>
+            <span class="fieldHint">决定这台本地服务器没人在用时怎么关，随这一行一起保存。关闭方式在「设置」页修改。</span>
+          </div>
+          <div class="formField" id="probeField">
+            <span><button type="button" class="btn btn-outline btn-sm" id="probeButton">探测连接</button></span>
+            <span class="fieldHint" id="probeHint">可先探测连接，也可直接保存；探测不会保存 MCP 配置。</span>
+          </div>
+        </div>
+
+        <div class="editorPanel" id="editor-pane-credentials" role="tabpanel" aria-labelledby="editor-tab-credentials" hidden>
+          <p class="fieldHint">stdio 的 env 与 HTTP 的 headers 会随连接发出去；这里只遮住显示，保存时原样写回。</p>
+          <div class="formRow">
+            <span class="rowText"><span class="rowLabel" id="revealLabel">显示密钥值</span></span>
+            <span id="revealSwitch"></span>
+          </div>
+          <div class="credentialFields" id="credentialFields"></div>
+        </div>
+
+        <div class="editorPanel" id="editor-pane-tools" role="tabpanel" aria-labelledby="editor-tab-tools" hidden>
+          <div class="toolsHead">
+            <span class="toolsCount" id="toolsCount"></span>
+            <span class="toolsActions" id="toolsActions"></span>
+          </div>
+          <span class="fieldHint" id="toolsHint"></span>
+          <p class="mcpStatus" id="toolsSource" role="status" hidden></p>
+          <input type="search" class="input toolsFilter" id="toolsFilter" placeholder="筛选工具" aria-label="筛选工具" autocomplete="off" hidden>
+          <p class="formError" id="toolsError" role="alert" hidden></p>
+          <p class="mcpStatus" id="toolsEmpty" hidden></p>
+          <div class="toolsList" id="toolsList" hidden></div>
+          <span class="toolsLoading" id="toolsLoading" role="status" hidden><span class="spinner" aria-hidden="true"></span>连接中……</span>
+        </div>
+
+        <p class="formError" id="editorError" role="alert" hidden></p>
+      </div>
+    </div>
+  </div>
+  <div class="editorFooter">
+    <div class="formActions">
+      <button type="button" class="btn btn-outline btn-sm btn-danger removeButton" id="removeButton" hidden>删除</button>
+      <button type="button" class="btn btn-outline btn-sm" id="cancelButton">取消</button>
+      <button type="button" class="btn btn-primary btn-sm" id="saveButton">保存</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toastHost" id="toastHost"></div>
+<script src="app.js"></script>
+</body>
+</html>
