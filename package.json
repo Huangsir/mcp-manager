@@ -1,17 +1,26 @@
 {
   "name": "@huangsir/mcp-manager",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Manage MCP servers and discover their tools on demand over stdio or Streamable HTTP",
   "type": "module",
   "license": "Apache-2.0",
-  "bin": { "mcp-manager": "dist/cli.js" },
-  "engines": { "node": ">=22.13.0" },
-  "files": ["dist", "web", "LICENSE", "NOTICE"],
+  "bin": {
+    "mcp-manager": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "files": [
+    "dist",
+    "web",
+    "LICENSE",
+    "NOTICE"
+  ],
   "scripts": {
     "build": "tsc && node -e \"require('node:fs').chmodSync('dist/cli.js', 0o755)\"",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "prepack": "npm run build"
+    "prepare": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.1",
