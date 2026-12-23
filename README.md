@@ -28,7 +28,7 @@ npx -y git+https://github.com/Huangsir/mcp-manager.git stdio
 
 - 固定版本就在地址后加 tag：`npx -y git+https://github.com/Huangsir/mcp-manager.git#v0.1.2 http`
 - 首次运行会克隆仓库并构建，比普通安装慢。
-- npx 缓存第一次安装的结果，之后 `main` 有新提交也不会重新安装。要更新，换一个 tag，或删掉 `~/.npm/_npx` 下对应的目录再运行。
+- 不带 tag 时，每次运行都会核对 `main` 的最新提交，有变化就重新安装；要版本稳定不变就用 tag。
 - `stdio`：只通过标准输入输出服务当前客户端，不开端口。
 - `http`：在同一端口提供 Web 管理页和 `/mcp`。默认 `127.0.0.1:3333`，可用 `--host`、`--port` 覆盖，`--port 0` 使用随机端口。
 - 不带子命令显示帮助。`instructions` 输出一段可手动加入 `AGENTS.md` 的说明，不修改该文件。
