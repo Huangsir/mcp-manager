@@ -1,18 +1,18 @@
 /**
  * mcp-manager 端到端集成测试。
  *
- * 被测对象是构建产物 dist/cli.js，测试不自行构建：每组用例在独立临时目录里写好程序配置和
- * 上游配置，从真实 dist 启动 `stdio` 或 `http --host 127.0.0.1 --port 0` 子命令，再用官方
+ * 每组用例在独立临时目录里写好程序配置和上游配置，通过 package.json 声明的命令入口
+ * 启动 `stdio` 或 `http --host 127.0.0.1 --port 0` 子命令，再用官方
  * SDK 客户端连接。上游全部是自制的小型 MCP 服务（fixtures/mock-upstream.mjs）：Streamable HTTP
  * 上游跑在测试进程内的回环随机端口上，stdio 上游由被测程序按配置启动并把 pid 写进临时目录。
  *
  * 工具参数以 dsh-mcp-manager/src/lazy-mcp.ts 为准：mcp_load、mcp_search、mcp_call、mcp_unload。
  */
-import { test, before } from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { access, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -23,8 +23,9 @@ import { McpError, ToolListChangedNotificationSchema } from '@modelcontextprotoc
 import { readFileSync } from 'node:fs'
 import { ALL_TOOLS, startHttpUpstream, toolDefinitions } from './fixtures/mock-upstream.mjs'
 
-const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
-const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+const root = fileURLToPath(new URL('../', import.meta.url))
+const { bin, name, version } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
+const cli = path.join(root, bin['mcp-manager'])
 const mockUpstream = fileURLToPath(new URL('./fixtures/mock-upstream.mjs', import.meta.url))
 const REQUEST_TIMEOUT_MS = 30_000
 const SUITE_TIMEOUT_MS = 180_000
@@ -44,14 +45,6 @@ const LAZY_TOOL_PARAMETERS = {
 }
 
 const sleep = ms => new Promise(resolve => { setTimeout(resolve, ms) })
-
-before(async () => {
-  try {
-    await access(cli)
-  } catch {
-    throw new Error(`找不到 ${cli}：集成测试从构建产物启动，请先运行 npm run build`)
-  }
-})
 
 // ---------------------------------------------------------------------------
 // 小工具：进程、配置文件、结果读取
@@ -310,10 +303,10 @@ async function startStdioManager(suite) {
  * 启动 `mcp-manager http --host 127.0.0.1 --port 0`，读到 stderr 里的
  * `http://127.0.0.1:<端口>/mcp` 后返回。
  */
-async function startHttpManager(suite) {
+async function startHttpManager(suite, entry = cli) {
   const child = spawn(
     process.execPath,
-    [cli, 'http', '--host', '127.0.0.1', '--port', '0', '--config', suite.paths.settings, '--mcp-config', suite.paths.servers],
+    [entry, 'http', '--host', '127.0.0.1', '--port', '0', '--config', suite.paths.settings, '--mcp-config', suite.paths.servers],
     { env: suite.env, stdio: ['ignore', 'pipe', 'pipe'] },
   )
   suite.children.push(child)
@@ -400,6 +393,24 @@ async function assertResourcesReachable(client, server) {
   const item = await callOk(client, 'read_mcp_resource', { server, uri: 'memo://items/42' })
   assert.ok(mentions(item, `item 42 of ${server}`), `read_mcp_resource(${server})：${textOf(item)}`)
 }
+
+test('从 Git 安装时没有本地 dist，包内的命令仍能启动 HTTP 管理页', async t => {
+  const suite = await createSuite(t, settingsDocument())
+  const installed = path.join(suite.dir, 'node_modules', name)
+  const [pack] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--ignore-scripts', '--json'], { cwd: root }))
+  // 只复制 npm 随包提供的文件，排除开发目录里编译过的产物。复用已安装的依赖，测试不联网。
+  for (const file of pack.files) {
+    if (file.path.startsWith('dist/')) continue
+    const target = path.join(installed, file.path)
+    await mkdir(path.dirname(target), { recursive: true })
+    await copyFile(path.join(root, file.path), target)
+  }
+  await symlink(path.join(root, 'node_modules'), path.join(installed, 'node_modules'), 'junction')
+  const manager = await startHttpManager(suite, path.join(installed, bin['mcp-manager']))
+  const page = await fetch(new URL('/', manager.url))
+  assert.equal(page.status, 200)
+  assert.match(page.headers.get('content-type'), /text\/html/)
+})
 
 // ---------------------------------------------------------------------------
 // stdio 模式：延迟加载的完整流程（HTTP 上游 + stdio 上游）
