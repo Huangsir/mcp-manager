@@ -1360,13 +1360,10 @@ html[data-input-modality='pointer'] :focus-visible:not(:read-write) {
   gap: 6px;
 }
 
-/* 探测一行钉在滚动区底部：配置再长，按钮和探测结果都留在可视区；上边线提示上面还能滚。 */
+/* 探测一行跟在表单后面一起滚动。钉在滚动区底部会盖住它上面的「自动关闭」分段控件。 */
 #probeField {
-  position: sticky;
-  bottom: 0;
   padding-top: 10px;
   border-top: 0.5px solid var(--border-l3);
-  background: var(--bg-layer-2);
 }
 
 /* 名称与说明在左、开关在右的一行。 */
